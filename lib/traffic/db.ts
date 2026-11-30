@@ -32,6 +32,12 @@ export async function ensureTrafficSchema() {
         used_at TIMESTAMPTZ
       )`;
       await sql`CREATE INDEX IF NOT EXISTS traffic_login_tokens_ip_idx ON traffic_login_tokens (ip_hash, requested_at)`;
+      await sql`CREATE TABLE IF NOT EXISTS traffic_login_attempts (
+        id BIGSERIAL PRIMARY KEY,
+        ip_hash CHAR(64) NOT NULL,
+        attempted_at TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`;
+      await sql`CREATE INDEX IF NOT EXISTS traffic_login_attempts_ip_idx ON traffic_login_attempts (ip_hash, attempted_at)`;
     })().catch((error) => {
       schemaReady = undefined;
       throw error;

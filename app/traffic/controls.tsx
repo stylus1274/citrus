@@ -16,12 +16,16 @@ export function LoginForm() {
       const response = await fetch("/api/traffic/login/", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: form.get("email") }),
+        body: JSON.stringify({ email: form.get("email"), password: form.get("password") }),
       });
       const result = await response.json();
-      setMessage(result.message || "Please try again.");
+      if (!response.ok) {
+        setMessage(result.message || "Please try again.");
+        return;
+      }
+      window.location.assign("/traffic/");
     } catch {
-      setMessage("We could not send the link. Please try again.");
+      setMessage("We could not sign you in. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -31,8 +35,10 @@ export function LoginForm() {
     <form className={styles.loginForm} onSubmit={submit}>
       <label htmlFor="traffic-email">Your email</label>
       <input id="traffic-email" name="email" type="email" autoComplete="email" required placeholder="you@example.com" />
-      <button type="submit" disabled={busy}>{busy ? "Sending link..." : "Email me a sign-in link"}</button>
-      {message && <p role="status">{message}</p>}
+      <label htmlFor="traffic-password">Password</label>
+      <input id="traffic-password" name="password" type="password" autoComplete="current-password" required />
+      <button type="submit" disabled={busy}>{busy ? "Signing in..." : "Sign in"}</button>
+      {message && <p role="alert">{message}</p>}
     </form>
   );
 }

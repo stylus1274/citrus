@@ -12,10 +12,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-type Props = { searchParams: Promise<{ days?: string; error?: string }> };
+type Props = { searchParams: Promise<{ days?: string }> };
 
 export default async function TrafficPage({ searchParams }: Props) {
-  const { days: requestedDays, error } = await searchParams;
+  const { days: requestedDays } = await searchParams;
   const authenticated = await hasTrafficAccess();
   const is24Hours = requestedDays === "1";
   const days = [7, 30, 90].includes(Number(requestedDays)) ? Number(requestedDays) : 30;
@@ -74,7 +74,6 @@ export default async function TrafficPage({ searchParams }: Props) {
             <p className={styles.eyebrow}>Private dashboard</p>
             <h1>Site traffic</h1>
             <p>Sign in to see visits, traffic sources, and page views.</p>
-            {error && <p className={styles.alert} role="alert">That sign-in link expired or could not be used. Request a new one.</p>}
             <LoginForm />
           </div>
         </main>

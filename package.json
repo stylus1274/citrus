@@ -10,7 +10,7 @@
     "dev": "npm run prepare:site && next dev",
     "build": "npm run prepare:site && next build",
     "start": "next start",
-    "test": "npm run prepare:site && node --test tests/vercel-export.test.mjs",
+    "test": "npm run prepare:site && node --test tests/*.test.mjs",
     "lint": "eslint app next.config.ts scripts/prepare-vercel.mjs tests/vercel-export.test.mjs"
   },
   "dependencies": {
