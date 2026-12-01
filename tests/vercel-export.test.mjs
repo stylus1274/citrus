@@ -68,9 +68,9 @@ test("exports all approved titles consistently in search, social, and page schem
     assert.equal(page.name, expected, route);
     seen.add(route);
   }
-  assert.equal(seen.size, 64);
+  assert.equal(seen.size, 65);
   assert.deepEqual([...seen].sort(), Object.keys(titles).sort());
-  assert.equal(new Set(Object.values(titles)).size, 64);
+  assert.equal(new Set(Object.values(titles)).size, 65);
   assert.equal(titles["/"], "Demolition & Land Clearing | Citrus & Hernando Counties, FL");
 });
 
@@ -164,7 +164,7 @@ test("redirects direct generated-page URLs to their public canonicals", async ()
 
 test("exports every site page as standalone, crawlable HTML", async () => {
   const files = (await readdir(outputDirectory)).filter((file) => file.endsWith(".html"));
-  assert.equal(files.length, 64);
+  assert.equal(files.length, 65);
   for (const filename of files) {
     const html = await readFile(path.join(outputDirectory, filename), "utf8");
     assert.match(html, /<!doctype html>/i, filename);
@@ -236,7 +236,7 @@ test("connects every estimate form to the shared email endpoint", async () => {
       }
     }
   }
-  assert.equal(formCount, 64);
+  assert.equal(formCount, 65);
 });
 
 test("redirects each estimate form only after a successful submission", async () => {

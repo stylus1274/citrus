@@ -163,6 +163,7 @@ export const routeByFile = {
   "pool-removal.html": "/pool-removal",
   "pool-removal-cost-in-florida.html": "/pool-removal-cost-in-florida",
   "projects.html": "/projects",
+  "crystal-river-house-demolition-tree-removal.html": "/projects/crystal-river-house-demolition-tree-removal",
   "residential-demolition.html": "/residential-demolition",
   "residential-contractor-florida.html": "/residential-contractor-florida",
   "selective-demolition.html": "/selective-demolition",
