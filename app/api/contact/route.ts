@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { ensureTrafficSchema, trafficDb } from "@/lib/traffic/db";
+import { leadAttribution } from "@/lib/traffic/attribution";
 
 export const runtime = "nodejs";
 
@@ -23,6 +24,7 @@ type ContactPayload = {
   sourcePage?: unknown;
   website?: unknown;
   submittedAt?: unknown;
+  trafficSession?: unknown;
 };
 
 function clean(value: unknown, maxLength: number) {
@@ -86,6 +88,12 @@ export async function POST(request: Request) {
   } catch {
     // The source page is only a label; it is not required to send the request.
   }
+  const visit = payload.trafficSession && typeof payload.trafficSession === "object" && !Array.isArray(payload.trafficSession)
+    ? payload.trafficSession as Record<string, unknown> : null;
+  const { channel, source, campaign, basis } = leadAttribution(visit);
+  const candidatePath = clean(visit?.landingPath, 300);
+  const landingPath = candidatePath.startsWith("/") && !candidatePath.startsWith("//") && !candidatePath.includes("?")
+    ? candidatePath : sourcePath;
 
   if (!name || !email || !projectType || !location) {
     return Response.json(
@@ -162,8 +170,10 @@ export async function POST(request: Request) {
     await ensureTrafficSchema();
     const sql = trafficDb();
     await sql`INSERT INTO estimate_submissions
-      (name, email, phone, project_type, location, details, source_page, email_delivery_id)
-      VALUES (${name}, ${email}, ${phone}, ${projectType}, ${location}, ${details}, ${sourcePath}, ${data?.id || null})`;
+      (name, email, phone, project_type, location, details, source_page, email_delivery_id,
+       channel, source, campaign, landing_path, attribution_basis)
+      VALUES (${name}, ${email}, ${phone}, ${projectType}, ${location}, ${details}, ${sourcePath}, ${data?.id || null},
+        ${channel}, ${source}, ${campaign}, ${landingPath}, ${basis})`;
   } catch (reason) {
     // The customer already sent the request. Avoid an error that could make them submit it twice.
     console.error("Could not record the emailed estimate request in the dashboard", reason);

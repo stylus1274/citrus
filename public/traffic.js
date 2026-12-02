@@ -15,6 +15,7 @@
     session = {
       id: crypto.randomUUID(),
       lastSeen: now,
+      landingPath: location.pathname,
       source: params.get("utm_source") || "",
       medium: params.get("utm_medium") || "",
       campaign: params.get("utm_campaign") || "",

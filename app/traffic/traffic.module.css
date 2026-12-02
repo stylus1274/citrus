@@ -53,6 +53,7 @@
 .submissionMain { display:grid; gap:6px; min-width:0; }
 .submissionMain strong { font-size:15px; }
 .submissionMain small,.submission time { color:var(--muted); font-size:12px; line-height:1.4; }
+.submissionMain .sourceBadge { width:max-content; padding:5px 7px; background:#fff0e7; color:#a9430c; font-weight:800; }
 .submission time { white-space:nowrap; }
 .submissionDetails { display:grid; grid-template-columns:1fr 1fr; gap:18px 28px; padding:4px 4px 24px 20px; overflow-wrap:anywhere; font-size:14px; line-height:1.5; }
 .submissionDetails>div { display:grid; align-content:start; gap:4px; }

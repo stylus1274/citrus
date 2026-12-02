@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import nextConfig from "../next.config.ts";
-import { attribution } from "../lib/traffic/attribution.ts";
+import { attribution, leadAttribution } from "../lib/traffic/attribution.ts";
 
 const projectRoot = process.cwd();
 const outputDirectory = path.join(projectRoot, "public", "_site");
@@ -16,6 +16,15 @@ test("separates Google Ads referrers from paid clicks and organic search", () =>
   assert.equal(attribution({ referrer: "www.google.com" }).channel, "Organic search");
   assert.equal(attribution({ referrer: "www.google.co.uk" }).channel, "Organic search");
   assert.equal(attribution({ referrer: "www.bing.com" }).channel, "Organic search");
+});
+
+test("distinguishes tagged GBP leads from Google Ads and organic search", () => {
+  assert.equal(leadAttribution({ source: "google", medium: "cpc", gclid: true }).channel, "Google Ads");
+  assert.equal(leadAttribution({ source: "google", medium: "cpc" }).channel, "Google Ads");
+  assert.equal(leadAttribution({ source: "google", medium: "organic", campaign: "gbp" }).channel, "Google Business Profile");
+  assert.equal(leadAttribution({ source: "gbp", medium: "organic" }).channel, "Google Business Profile");
+  assert.equal(leadAttribution({ referrer: "www.google.com" }).channel, "Organic search");
+  assert.equal(leadAttribution(null).channel, "Unknown");
 });
 
 test("links the overview and ten non-location services in the desktop menu", async () => {

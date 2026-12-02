@@ -104,6 +104,12 @@
       const data = Object.fromEntries(new FormData(form).entries());
       data.sourcePage = window.location.href;
       data.submittedAt = form.dataset.formStartedAt || "";
+      try {
+        const visit = JSON.parse(sessionStorage.getItem("citrus_traffic_session") || "null");
+        if (visit && Date.now() - visit.lastSeen < 30 * 60 * 1000) {
+          data.trafficSession = visit;
+        }
+      } catch (_) { /* Submit the form even if visit attribution is unavailable. */ }
 
       try {
         const response = await fetch("/api/contact", {

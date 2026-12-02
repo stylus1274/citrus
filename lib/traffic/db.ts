@@ -36,6 +36,11 @@ export async function ensureTrafficSchema() {
         source_page VARCHAR(500) NOT NULL,
         email_delivery_id VARCHAR(100)
       )`;
+      await sql`ALTER TABLE estimate_submissions ADD COLUMN IF NOT EXISTS channel VARCHAR(50) NOT NULL DEFAULT 'Unknown'`;
+      await sql`ALTER TABLE estimate_submissions ADD COLUMN IF NOT EXISTS source VARCHAR(120) NOT NULL DEFAULT 'unknown'`;
+      await sql`ALTER TABLE estimate_submissions ADD COLUMN IF NOT EXISTS campaign VARCHAR(120) NOT NULL DEFAULT ''`;
+      await sql`ALTER TABLE estimate_submissions ADD COLUMN IF NOT EXISTS landing_path VARCHAR(300) NOT NULL DEFAULT ''`;
+      await sql`ALTER TABLE estimate_submissions ADD COLUMN IF NOT EXISTS attribution_basis VARCHAR(80) NOT NULL DEFAULT 'No visit data'`;
       await sql`CREATE INDEX IF NOT EXISTS estimate_submissions_submitted_at_idx ON estimate_submissions (submitted_at DESC)`;
       await sql`CREATE TABLE IF NOT EXISTS traffic_login_tokens (
         token_hash CHAR(64) PRIMARY KEY,

@@ -25,6 +25,11 @@ type Submission = {
   location: string;
   details: string;
   sourcePage: string;
+  landingPath: string;
+  channel: string;
+  source: string;
+  campaign: string;
+  attributionBasis: string;
 };
 
 export default async function TrafficPage({ searchParams }: Props) {
@@ -68,7 +73,8 @@ export default async function TrafficPage({ searchParams }: Props) {
           WHERE viewed_at >= now() - (${hours}::int * interval '1 hour')
           GROUP BY day ORDER BY day`,
         sql`SELECT count(*)::int AS total FROM estimate_submissions`,
-        sql`SELECT id, submitted_at, name, email, phone, project_type, location, details, source_page
+        sql`SELECT id, submitted_at, name, email, phone, project_type, location, details, source_page,
+          landing_path, channel, source, campaign, attribution_basis
           FROM estimate_submissions
           ORDER BY submitted_at DESC, id DESC LIMIT ${submissionsPerPage} OFFSET ${submissionOffset}`,
       ]);
@@ -82,6 +88,8 @@ export default async function TrafficPage({ searchParams }: Props) {
         id: String(row.id), submittedAt: String(row.submitted_at), name: String(row.name),
         email: String(row.email), phone: String(row.phone), projectType: String(row.project_type),
         location: String(row.location), details: String(row.details), sourcePage: String(row.source_page),
+        landingPath: String(row.landing_path), channel: String(row.channel), source: String(row.source),
+        campaign: String(row.campaign), attributionBasis: String(row.attribution_basis),
       }));
     } catch (reason) {
       console.error("Traffic dashboard failed", reason);
@@ -145,13 +153,17 @@ export default async function TrafficPage({ searchParams }: Props) {
               <p className={styles.hint}>All recorded requests, newest first. The date buttons above filter traffic only. Records start when this feature goes live.</p>
               {submissions.length ? <div className={styles.submissions}>
                 {submissions.map((submission) => <details className={styles.submission} key={submission.id}>
-                  <summary><span className={styles.submissionMain}><strong>{submission.name}</strong><small>{submission.projectType} · {submission.location}</small></span><time dateTime={submission.submittedAt}>{new Date(submission.submittedAt).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" })} ET</time></summary>
+                  <summary><span className={styles.submissionMain}><strong>{submission.name}</strong><small>{submission.projectType} · {submission.location}</small><small className={styles.sourceBadge}>{submission.channel}</small></span><time dateTime={submission.submittedAt}>{new Date(submission.submittedAt).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" })} ET</time></summary>
                   <div className={styles.submissionDetails}>
                     <div><b>Email</b><a href={`mailto:${submission.email}`}>{submission.email}</a></div>
                     <div><b>Phone</b>{submission.phone ? <a href={`tel:${submission.phone.replace(/[^\d+]/g, "")}`}>{submission.phone}</a> : <span>Not provided</span>}</div>
                     <div><b>Project type</b><span>{submission.projectType}</span></div>
                     <div><b>Project location</b><span>{submission.location}</span></div>
                     <div><b>Submitted from</b><span>{submission.sourcePage}</span></div>
+                    <div><b>Landing page</b><span>{submission.landingPath || "Unavailable"}</span></div>
+                    <div><b>Traffic source</b><span>{submission.channel} · {submission.source}</span></div>
+                    <div><b>Source evidence</b><span>{submission.attributionBasis}</span></div>
+                    {submission.campaign && <div><b>Campaign</b><span>{submission.campaign}</span></div>}
                     <div className={styles.detailWide}><b>Project details</b><span>{submission.details}</span></div>
                   </div>
                 </details>)}
