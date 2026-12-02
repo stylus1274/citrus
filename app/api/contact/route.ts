@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { ensureTrafficSchema, trafficDb } from "@/lib/traffic/db";
 
 export const runtime = "nodejs";
 
@@ -78,6 +79,13 @@ export async function POST(request: Request) {
   const location = clean(payload.location, MAX_LENGTH.location);
   const details = clean(payload.details, MAX_LENGTH.details) || "Not provided";
   const sourcePage = clean(payload.sourcePage, MAX_LENGTH.sourcePage) || "Unknown page";
+  let sourcePath = "Unknown page";
+  try {
+    const url = new URL(sourcePage);
+    if (url.host === host && url.protocol === "https:") sourcePath = url.pathname.slice(0, MAX_LENGTH.sourcePage);
+  } catch {
+    // The source page is only a label; it is not required to send the request.
+  }
 
   if (!name || !email || !projectType || !location) {
     return Response.json(
@@ -119,7 +127,7 @@ export async function POST(request: Request) {
     ["Submitted from", sourcePage],
   ];
 
-  const { error } = await resend.emails.send({
+  const { data, error } = await resend.emails.send({
     from,
     to,
     replyTo: email,
@@ -148,6 +156,17 @@ export async function POST(request: Request) {
       { error: "We could not send your request. Please call 352-464-5955." },
       { status: 502 },
     );
+  }
+
+  try {
+    await ensureTrafficSchema();
+    const sql = trafficDb();
+    await sql`INSERT INTO estimate_submissions
+      (name, email, phone, project_type, location, details, source_page, email_delivery_id)
+      VALUES (${name}, ${email}, ${phone}, ${projectType}, ${location}, ${details}, ${sourcePath}, ${data?.id || null})`;
+  } catch (reason) {
+    // The customer already sent the request. Avoid an error that could make them submit it twice.
+    console.error("Could not record the emailed estimate request in the dashboard", reason);
   }
 
   return Response.json({ ok: true });

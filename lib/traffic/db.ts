@@ -24,6 +24,19 @@ export async function ensureTrafficSchema() {
       )`;
       await sql`CREATE INDEX IF NOT EXISTS traffic_pageviews_viewed_at_idx ON traffic_pageviews (viewed_at)`;
       await sql`CREATE INDEX IF NOT EXISTS traffic_pageviews_session_idx ON traffic_pageviews (session_id)`;
+      await sql`CREATE TABLE IF NOT EXISTS estimate_submissions (
+        id BIGSERIAL PRIMARY KEY,
+        submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        name VARCHAR(100) NOT NULL,
+        email VARCHAR(254) NOT NULL,
+        phone VARCHAR(40) NOT NULL DEFAULT '',
+        project_type VARCHAR(100) NOT NULL,
+        location VARCHAR(180) NOT NULL,
+        details TEXT NOT NULL,
+        source_page VARCHAR(500) NOT NULL,
+        email_delivery_id VARCHAR(100)
+      )`;
+      await sql`CREATE INDEX IF NOT EXISTS estimate_submissions_submitted_at_idx ON estimate_submissions (submitted_at DESC)`;
       await sql`CREATE TABLE IF NOT EXISTS traffic_login_tokens (
         token_hash CHAR(64) PRIMARY KEY,
         ip_hash CHAR(64) NOT NULL,

@@ -12,26 +12,44 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-type Props = { searchParams: Promise<{ days?: string }> };
+type Props = { searchParams: Promise<{ days?: string; submissionsPage?: string }> };
+
+const submissionsPerPage = 25;
+type Submission = {
+  id: string;
+  submittedAt: string;
+  name: string;
+  email: string;
+  phone: string;
+  projectType: string;
+  location: string;
+  details: string;
+  sourcePage: string;
+};
 
 export default async function TrafficPage({ searchParams }: Props) {
-  const { days: requestedDays } = await searchParams;
+  const { days: requestedDays, submissionsPage: requestedPage } = await searchParams;
   const authenticated = await hasTrafficAccess();
   const is24Hours = requestedDays === "1";
   const days = [7, 30, 90].includes(Number(requestedDays)) ? Number(requestedDays) : 30;
   const hours = is24Hours ? 24 : days * 24;
+  const parsedPage = Number(requestedPage);
+  const submissionsPage = Number.isSafeInteger(parsedPage) && parsedPage > 0 ? Math.min(parsedPage, 10000) : 1;
+  const submissionOffset = (submissionsPage - 1) * submissionsPerPage;
   let summary = { views: 0, visits: 0 };
   let channels: { channel: string; visits: number }[] = [];
   let sources: { source: string; visits: number }[] = [];
   let pages: { path: string; views: number }[] = [];
   let daily: { day: string; views: number; visits: number }[] = [];
+  let submissionCount = 0;
+  let submissions: Submission[] = [];
   let databaseError = false;
 
   if (authenticated) {
     try {
       await ensureTrafficSchema();
       const sql = trafficDb();
-      const [totals, channelRows, sourceRows, pageRows, dayRows] = await Promise.all([
+      const [totals, channelRows, sourceRows, pageRows, dayRows, submissionTotals, submissionRows] = await Promise.all([
         sql`SELECT count(*)::int AS views, count(DISTINCT session_id)::int AS visits
           FROM traffic_pageviews WHERE viewed_at >= now() - (${hours}::int * interval '1 hour')`,
         sql`SELECT CASE WHEN channel = 'Organic search' AND source = 'ads.google.com' THEN 'Referral' ELSE channel END AS channel,
@@ -49,12 +67,22 @@ export default async function TrafficPage({ searchParams }: Props) {
           count(*)::int AS views, count(DISTINCT session_id)::int AS visits FROM traffic_pageviews
           WHERE viewed_at >= now() - (${hours}::int * interval '1 hour')
           GROUP BY day ORDER BY day`,
+        sql`SELECT count(*)::int AS total FROM estimate_submissions`,
+        sql`SELECT id, submitted_at, name, email, phone, project_type, location, details, source_page
+          FROM estimate_submissions
+          ORDER BY submitted_at DESC, id DESC LIMIT ${submissionsPerPage} OFFSET ${submissionOffset}`,
       ]);
       summary = { views: Number(totals[0]?.views || 0), visits: Number(totals[0]?.visits || 0) };
       channels = channelRows.map((row) => ({ channel: String(row.channel), visits: Number(row.visits) }));
       sources = sourceRows.map((row) => ({ source: String(row.source), visits: Number(row.visits) }));
       pages = pageRows.map((row) => ({ path: String(row.path), views: Number(row.views) }));
       daily = dayRows.map((row) => ({ day: String(row.day), views: Number(row.views), visits: Number(row.visits) }));
+      submissionCount = Number(submissionTotals[0]?.total || 0);
+      submissions = submissionRows.map((row) => ({
+        id: String(row.id), submittedAt: String(row.submitted_at), name: String(row.name),
+        email: String(row.email), phone: String(row.phone), projectType: String(row.project_type),
+        location: String(row.location), details: String(row.details), sourcePage: String(row.source_page),
+      }));
     } catch (reason) {
       console.error("Traffic dashboard failed", reason);
       databaseError = true;
@@ -111,6 +139,28 @@ export default async function TrafficPage({ searchParams }: Props) {
             </div>
             <section className={styles.panel}><h2>Most viewed pages</h2><p className={styles.hint}>Page views in the selected period</p>
               {pages.length ? <div className={styles.rows}>{pages.map((row) => <div className={styles.row} key={row.path}><span>{row.path}</span><strong>{row.views.toLocaleString()}</strong></div>)}</div> : <p className={styles.empty}>No data yet.</p>}
+            </section>
+            <section className={styles.panel} aria-labelledby="submissions-heading">
+              <div className={styles.panelHeading}><h2 id="submissions-heading">Estimate submissions</h2><span>{submissionCount.toLocaleString()} recorded</span></div>
+              <p className={styles.hint}>All recorded requests, newest first. The date buttons above filter traffic only. Records start when this feature goes live.</p>
+              {submissions.length ? <div className={styles.submissions}>
+                {submissions.map((submission) => <details className={styles.submission} key={submission.id}>
+                  <summary><span className={styles.submissionMain}><strong>{submission.name}</strong><small>{submission.projectType} · {submission.location}</small></span><time dateTime={submission.submittedAt}>{new Date(submission.submittedAt).toLocaleString("en-US", { timeZone: "America/New_York", dateStyle: "medium", timeStyle: "short" })} ET</time></summary>
+                  <div className={styles.submissionDetails}>
+                    <div><b>Email</b><a href={`mailto:${submission.email}`}>{submission.email}</a></div>
+                    <div><b>Phone</b>{submission.phone ? <a href={`tel:${submission.phone.replace(/[^\d+]/g, "")}`}>{submission.phone}</a> : <span>Not provided</span>}</div>
+                    <div><b>Project type</b><span>{submission.projectType}</span></div>
+                    <div><b>Project location</b><span>{submission.location}</span></div>
+                    <div><b>Submitted from</b><span>{submission.sourcePage}</span></div>
+                    <div className={styles.detailWide}><b>Project details</b><span>{submission.details}</span></div>
+                  </div>
+                </details>)}
+              </div> : <p className={styles.empty}>No submissions recorded in this period.</p>}
+              {submissionCount > submissionsPerPage && <nav className={styles.submissionPagination} aria-label="Submission pages">
+                {submissionsPage > 1 && <Link href={`/traffic/?days=${is24Hours ? 1 : days}&submissionsPage=${submissionsPage - 1}#submissions-heading`}>← Newer</Link>}
+                <span>Page {submissionsPage} of {Math.ceil(submissionCount / submissionsPerPage)}</span>
+                {submissionsPage * submissionsPerPage < submissionCount && <Link href={`/traffic/?days=${is24Hours ? 1 : days}&submissionsPage=${submissionsPage + 1}#submissions-heading`}>Older →</Link>}
+              </nav>}
             </section>
           </>}
           <p className={styles.note}>Visits are 30-minute sessions. Sources use landing page UTMs or referring domains. Automated browser traffic is excluded where identifiable.</p>

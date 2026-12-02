@@ -46,5 +46,21 @@
 .row span { min-width:0; overflow-wrap:anywhere; }
 .row strong { white-space:nowrap; }
 .note { margin:12px 0 0; line-height:1.6; }
+.submissions { margin-top:18px; border-top:1px solid var(--line); }
+.submission { border-bottom:1px solid var(--line); }
+.submission summary { display:flex; align-items:center; justify-content:space-between; gap:20px; padding:19px 4px; cursor:pointer; }
+.submission summary::marker { color:var(--orange); }
+.submissionMain { display:grid; gap:6px; min-width:0; }
+.submissionMain strong { font-size:15px; }
+.submissionMain small,.submission time { color:var(--muted); font-size:12px; line-height:1.4; }
+.submission time { white-space:nowrap; }
+.submissionDetails { display:grid; grid-template-columns:1fr 1fr; gap:18px 28px; padding:4px 4px 24px 20px; overflow-wrap:anywhere; font-size:14px; line-height:1.5; }
+.submissionDetails>div { display:grid; align-content:start; gap:4px; }
+.submissionDetails b { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+.submissionDetails a { text-decoration:underline; }
+.submissionDetails .detailWide { grid-column:1/-1; white-space:pre-wrap; }
+.submissionPagination { display:flex; flex-wrap:wrap; align-items:center; gap:16px; margin-top:20px; font-size:13px; }
+.submissionPagination a { padding:10px 12px; background:var(--ink); color:#fff; font-weight:700; }
+.submissionPagination span { color:var(--muted); }
 .page :is(a,button,input):focus-visible { outline:3px solid var(--orange); outline-offset:3px; }
-@media(max-width:720px) { .heading { display:block; } .periods { width:100%; margin-top:22px; } .periods a { flex:1 1 calc(50% - 3px); text-align:center; } .metrics { grid-template-columns:1fr; } .grid { grid-template-columns:1fr; gap:0; } .header { height:70px; } .panel { padding:22px; } }
+@media(max-width:720px) { .heading { display:block; } .periods { width:100%; margin-top:22px; } .periods a { flex:1 1 calc(50% - 3px); text-align:center; } .metrics { grid-template-columns:1fr; } .grid { grid-template-columns:1fr; gap:0; } .header { height:70px; } .panel { padding:22px; } .submission summary { align-items:start; flex-direction:column; gap:7px; } .submissionDetails { grid-template-columns:1fr; } .submissionDetails .detailWide { grid-column:auto; } }
