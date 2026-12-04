@@ -22,6 +22,7 @@ export async function ensureTrafficSchema() {
         source VARCHAR(120) NOT NULL,
         campaign VARCHAR(120) NOT NULL DEFAULT ''
       )`;
+      await sql`ALTER TABLE traffic_pageviews ADD COLUMN IF NOT EXISTS device VARCHAR(12) NOT NULL DEFAULT 'Unknown'`;
       await sql`CREATE INDEX IF NOT EXISTS traffic_pageviews_viewed_at_idx ON traffic_pageviews (viewed_at)`;
       await sql`CREATE INDEX IF NOT EXISTS traffic_pageviews_session_idx ON traffic_pageviews (session_id)`;
       await sql`CREATE TABLE IF NOT EXISTS estimate_submissions (

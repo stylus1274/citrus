@@ -27,11 +27,12 @@ export async function POST(request: Request) {
     return new Response(null, { status: 400 });
   }
   const { channel, source, campaign } = attribution(data);
+  const device = data.device === "Mobile" || data.device === "Tablet" || data.device === "Desktop" ? data.device : "Unknown";
   try {
     await ensureTrafficSchema();
     const sql = trafficDb();
-    await sql`INSERT INTO traffic_pageviews (session_id, path, channel, source, campaign)
-      VALUES (${session}, ${path}, ${channel}, ${source}, ${campaign})`;
+    await sql`INSERT INTO traffic_pageviews (session_id, path, channel, source, campaign, device)
+      VALUES (${session}, ${path}, ${channel}, ${source}, ${campaign}, ${device})`;
     return new Response(null, { status: 204, headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("Traffic collection failed", error);

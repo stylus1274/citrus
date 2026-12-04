@@ -505,3 +505,26 @@ test("records pages in one visit with the landing attribution and no query-strin
   assert.equal(second.path, "/land-clearing/");
   assert.equal(JSON.stringify(second).includes("private-click-id"), false);
 });
+
+test("classifies mobile, tablet, and desktop visits without storing the user agent", async () => {
+  const script = await readFile(path.join(projectRoot, "public", "traffic.js"), "utf8");
+  for (const [userAgent, maxTouchPoints, expected] of [
+    ["Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile", 5, "Mobile"],
+    ["Mozilla/5.0 (Linux; Android 14; Pixel Tablet) AppleWebKit", 5, "Tablet"],
+    ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15) Safari", 5, "Tablet"],
+    ["Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome", 0, "Desktop"],
+  ]) {
+    const sent = [];
+    runInNewContext(script, {
+      navigator: { webdriver: false, userAgent, maxTouchPoints, sendBeacon: (_url, blob) => { sent.push(blob); return true; } },
+      location: { pathname: "/", search: "", host: "www.citrusdemolitionandlandclearing.com" },
+      document: { referrer: "" },
+      sessionStorage: { getItem: () => null, setItem: () => {} },
+      crypto: { randomUUID: () => "01940a3e-918d-4b8d-a145-23d14e498b9e" },
+      URL, URLSearchParams, Blob, Date,
+    });
+    const payload = JSON.parse(await sent[0].text());
+    assert.equal(payload.device, expected);
+    assert.equal(JSON.stringify(payload).includes(userAgent), false);
+  }
+});

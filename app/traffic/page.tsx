@@ -44,6 +44,7 @@ export default async function TrafficPage({ searchParams }: Props) {
   let summary = { views: 0, visits: 0 };
   let channels: { channel: string; visits: number }[] = [];
   let sources: { source: string; visits: number }[] = [];
+  let devices: { device: string; visits: number }[] = [];
   let pages: { path: string; views: number }[] = [];
   let daily: { day: string; views: number; visits: number }[] = [];
   let submissionCount = 0;
@@ -54,7 +55,7 @@ export default async function TrafficPage({ searchParams }: Props) {
     try {
       await ensureTrafficSchema();
       const sql = trafficDb();
-      const [totals, channelRows, sourceRows, pageRows, dayRows, submissionTotals, submissionRows] = await Promise.all([
+      const [totals, channelRows, sourceRows, deviceRows, pageRows, dayRows, submissionTotals, submissionRows] = await Promise.all([
         sql`SELECT count(*)::int AS views, count(DISTINCT session_id)::int AS visits
           FROM traffic_pageviews WHERE viewed_at >= now() - (${hours}::int * interval '1 hour')`,
         sql`SELECT CASE WHEN channel = 'Organic search' AND source = 'ads.google.com' THEN 'Referral' ELSE channel END AS channel,
@@ -62,6 +63,11 @@ export default async function TrafficPage({ searchParams }: Props) {
           WHERE viewed_at >= now() - (${hours}::int * interval '1 hour') GROUP BY 1 ORDER BY visits DESC`,
         sql`SELECT source, count(DISTINCT session_id)::int AS visits FROM traffic_pageviews
           WHERE viewed_at >= now() - (${hours}::int * interval '1 hour') GROUP BY source ORDER BY visits DESC LIMIT 8`,
+        sql`SELECT device, count(*)::int AS visits FROM (
+          SELECT DISTINCT ON (session_id) session_id, device FROM traffic_pageviews
+          WHERE viewed_at >= now() - (${hours}::int * interval '1 hour')
+          ORDER BY session_id, (device = 'Unknown'), viewed_at DESC
+        ) AS sessions GROUP BY device ORDER BY visits DESC`,
         sql`SELECT path, count(*)::int AS views FROM traffic_pageviews
           WHERE viewed_at >= now() - (${hours}::int * interval '1 hour') GROUP BY path ORDER BY views DESC LIMIT 10`,
         is24Hours ? sql`SELECT to_char(date_trunc('hour', viewed_at) AT TIME ZONE 'America/New_York', 'YYYY-MM-DD HH24:00') AS day,
@@ -81,6 +87,7 @@ export default async function TrafficPage({ searchParams }: Props) {
       summary = { views: Number(totals[0]?.views || 0), visits: Number(totals[0]?.visits || 0) };
       channels = channelRows.map((row) => ({ channel: String(row.channel), visits: Number(row.visits) }));
       sources = sourceRows.map((row) => ({ source: String(row.source), visits: Number(row.visits) }));
+      devices = deviceRows.map((row) => ({ device: String(row.device), visits: Number(row.visits) }));
       pages = pageRows.map((row) => ({ path: String(row.path), views: Number(row.views) }));
       daily = dayRows.map((row) => ({ day: String(row.day), views: Number(row.views), visits: Number(row.visits) }));
       submissionCount = Number(submissionTotals[0]?.total || 0);
@@ -145,6 +152,13 @@ export default async function TrafficPage({ searchParams }: Props) {
                 {sources.length ? <div className={styles.rows}>{sources.map((row) => <div className={styles.row} key={row.source}><span>{row.source}</span><strong>{row.visits.toLocaleString()}</strong></div>)}</div> : <p className={styles.empty}>No data yet.</p>}
               </section>
             </div>
+            <section className={styles.panel}><h2>Devices</h2><p className={styles.hint}>Visits by device type in the selected period</p>
+              {devices.length ? <div className={styles.deviceList}>{devices.map((row) => <div key={row.device}>
+                <div className={styles.deviceLabel}><span>{row.device}</span><strong>{row.visits.toLocaleString()} visits · {summary.visits ? Math.round(row.visits / summary.visits * 100) : 0}%</strong></div>
+                <div className={styles.deviceTrack}><div style={{ width: `${summary.visits ? Math.min(100, row.visits / summary.visits * 100) : 0}%` }} /></div>
+              </div>)}</div> : <p className={styles.empty}>No data yet.</p>}
+              <p className={styles.hint}>Visits recorded before device tracking began appear as Unknown.</p>
+            </section>
             <section className={styles.panel}><h2>Most viewed pages</h2><p className={styles.hint}>Page views in the selected period</p>
               {pages.length ? <div className={styles.rows}>{pages.map((row) => <div className={styles.row} key={row.path}><span>{row.path}</span><strong>{row.views.toLocaleString()}</strong></div>)}</div> : <p className={styles.empty}>No data yet.</p>}
             </section>

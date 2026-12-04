@@ -27,9 +27,18 @@
   session.lastSeen = now;
   try { sessionStorage.setItem(key, JSON.stringify(session)); } catch (_) { /* Tracking still works for this page. */ }
 
+  var userAgent = navigator.userAgent || "";
+  var device = /iPad|Tablet|Kindle|Silk|PlayBook|Nexus 7|Nexus 10/i.test(userAgent)
+    || (/Android/i.test(userAgent) && !/Mobile/i.test(userAgent))
+    || (/Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1)
+    ? "Tablet"
+    : /Mobi|iPhone|iPod|Android|Windows Phone/i.test(userAgent) || (navigator.userAgentData && navigator.userAgentData.mobile)
+      ? "Mobile" : "Desktop";
+
   var body = JSON.stringify({
     session: session.id,
     path: location.pathname,
+    device: device,
     source: session.source,
     medium: session.medium,
     campaign: session.campaign,
