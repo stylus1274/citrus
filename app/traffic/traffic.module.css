@@ -65,6 +65,13 @@
 .submissionDetails b { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
 .submissionDetails a { text-decoration:underline; }
 .submissionDetails .detailWide { grid-column:1/-1; white-space:pre-wrap; }
+.deleteSubmission { border-top:1px solid var(--line); padding-top:15px; }
+.deleteSubmission button { border:1px solid #9c321d; background:#fff; color:#9c321d; padding:10px 13px; font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+.deleteSubmission>p { margin:0 0 12px; }
+.deleteActions { display:flex; flex-wrap:wrap; gap:10px; }
+.deleteSubmission .deleteConfirm { background:#9c321d; color:#fff; }
+.deleteSubmission button:disabled { opacity:.6; cursor:wait; }
+.deleteSubmission .deleteError { color:#9c321d; margin:10px 0 0; }
 .submissionPagination { display:flex; flex-wrap:wrap; align-items:center; gap:16px; margin-top:20px; font-size:13px; }
 .submissionPagination a { padding:10px 12px; background:var(--ink); color:#fff; font-weight:700; }
 .submissionPagination span { color:var(--muted); }

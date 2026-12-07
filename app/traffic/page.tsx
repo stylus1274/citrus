@@ -3,6 +3,7 @@ import Link from "next/link";
 import { hasTrafficAccess } from "@/lib/traffic/auth";
 import { ensureTrafficSchema, trafficDb } from "@/lib/traffic/db";
 import { LoginForm, LogoutButton } from "./controls";
+import { DeleteSubmission } from "./delete-submission";
 import styles from "./traffic.module.css";
 
 export const runtime = "nodejs";
@@ -179,6 +180,7 @@ export default async function TrafficPage({ searchParams }: Props) {
                     <div><b>Source evidence</b><span>{submission.attributionBasis}</span></div>
                     {submission.campaign && <div><b>Campaign</b><span>{submission.campaign}</span></div>}
                     <div className={styles.detailWide}><b>Project details</b><span>{submission.details}</span></div>
+                    <div className={styles.detailWide}><DeleteSubmission id={submission.id} name={submission.name} /></div>
                   </div>
                 </details>)}
               </div> : <p className={styles.empty}>No submissions recorded in this period.</p>}
