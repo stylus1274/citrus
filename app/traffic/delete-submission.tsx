@@ -1,11 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import styles from "./traffic.module.css";
 
 export function DeleteSubmission({ id, name }: { id: string; name: string }) {
-  const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -19,7 +17,7 @@ export function DeleteSubmission({ id, name }: { id: string; name: string }) {
         const result = await response.json().catch(() => ({}));
         throw new Error(result.error || "Could not delete this submission.");
       }
-      router.refresh();
+      window.location.reload();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not delete this submission.");
     } finally {
